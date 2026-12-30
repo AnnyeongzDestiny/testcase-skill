@@ -203,6 +203,52 @@ class ValidatorTests(unittest.TestCase):
             self.assertIn("BR 'BR-002' 未被任何用例覆盖", output)
             self.assertIn("关键 BR 'BR-001' 未被 P0 用例覆盖", output)
 
+    def test_prd_report_headers_work_end_to_end(self):
+        # Use the real PRD output schema, including unrelated risk tables.
+        for br_header in ("BR编号", "编号"):
+            with self.subTest(header=br_header), tempfile.TemporaryDirectory() as temp:
+                root = Path(temp)
+                src = root / "cases"
+                src.mkdir()
+                report = markdown_table(
+                    [br_header, "优先级", "规则描述", "触发条件", "正确行为", "错误处理", "来源"],
+                    [["BR-001", "P0", "购买扣减一次", "点击购买", "获得道具", "余额不足不扣减", "原文"]],
+                )
+                report += markdown_table(["编号", "风险描述", "关联 BR"],
+                                         [["R-001", "重复扣减", "BR-001"]])
+                (root / "prd.md").write_text(report, encoding="utf-8")
+                (src / "01.商店.md").write_text(
+                    markdown_table(FULL_HEADER, [full_row()]), encoding="utf-8")
+                code, output, _ = self.run_validator(
+                    src, "--schema", "full", "--br-source", str(root / "prd.md"))
+                self.assertEqual(code, 0, output)
+                # Losing core P0 coverage must still fail, regardless of ratio.
+                (src / "01.商店.md").write_text(
+                    markdown_table(FULL_HEADER, [full_row(priority="P1")]), encoding="utf-8")
+                code, output, _ = self.run_validator(
+                    src, "--schema", "full", "--br-source", str(root / "prd.md"))
+                self.assertEqual(code, 1)
+                self.assertIn("关键 BR 'BR-001' 未被 P0 用例覆盖", output)
+
+    def test_zero_p0_module_and_ratio_warning_do_not_block(self):
+        with tempfile.TemporaryDirectory() as temp:
+            src = Path(temp)
+            row = light_row()
+            row[3] = "P2"
+            (src / "01.设置.md").write_text(
+                markdown_table(LIGHT_HEADER, [row]), encoding="utf-8")
+            code, output, _ = self.run_validator(src, "--schema", "light")
+            self.assertEqual(code, 0, output)
+            self.assertNotIn("Warning:", output)
+            code, output, _ = self.run_validator(
+                src, "--schema", "light", "--p0-ratio", "0.3")
+            self.assertEqual(code, 0, output)
+            self.assertIn("Warning:", output)
+            row[3] = "P9"
+            (src / "01.设置.md").write_text(
+                markdown_table(LIGHT_HEADER, [row]), encoding="utf-8")
+            self.assertEqual(self.run_validator(src, "--schema", "light")[0], 1)
+
     def test_br_source_without_priority_does_not_infer_core(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)

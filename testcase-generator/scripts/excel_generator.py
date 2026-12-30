@@ -78,6 +78,25 @@ def _set_col_widths(ws, col_count: int):
         )
 
 
+def _mark_questions(text):
+    """仅标记独立的产品疑问行，不重染同一格的已知结果。"""
+    matches = list(re.finditer(r"(?m)^[ \t]*(?:\d+(?:\.\d+)*[.、)]?\s*)?(待确认[：:][^\n]+)", text))
+    if not matches:
+        return text
+    from openpyxl.cell.rich_text import CellRichText, TextBlock
+    from openpyxl.cell.text import InlineFont
+    parts = CellRichText()
+    start = 0
+    for match in matches:
+        if match.start(1) > start:
+            parts.append(text[start:match.start(1)])
+        parts.append(TextBlock(InlineFont(color="FFFF0000"), match[1]))
+        start = match.end(1)
+    if start < len(text):
+        parts.append(text[start:])
+    return parts
+
+
 def _write_table(ws, table: ParsedTable) -> None:
     """把已识别的测试用例表写入工作表。"""
     for col_idx, header in enumerate(table.header, 1):
@@ -92,8 +111,13 @@ def _write_table(ws, table: ParsedTable) -> None:
                 value=re.sub(r"<br\s*/?>", "\n", value, flags=re.I),
             )
             _apply_cell_style(cell)
+            if table.header[col_idx - 1] == "预期结果" and "待确认" in value:
+                cell.value = _mark_questions(cell.value)
 
     _set_col_widths(ws, len(table.header))
+    if len(table.header) == 10:
+        for index, width in enumerate((16, 16, 28, 12, 36, 28, 44, 48, 24, 14), 1):
+            ws.column_dimensions[get_column_letter(index)].width = width
     ws.freeze_panes = "A2"
 
 

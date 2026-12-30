@@ -1,5 +1,7 @@
 # testcase-skill
 
+游戏三阶段流程 1.4.0 请从 [团队快速开始](TEAM.md) 进入。克隆后在仓库根目录运行 `python3 -B preflight.py`，将 [游戏生成入口](testcase-generator/SKILL.md) 固定为工作区默认指令，再附上需求说“请给这份游戏需求生成功能测试用例”。Git 检出不含独立压缩包的 SHA256SUMS，提示仅检查源码结构和版本属正常；可用 `git rev-parse HEAD` 核对提交。
+
 面向 AI 助手的测试用例技能集合，覆盖普通业务用例设计、接口用例生成、游戏用例生成和用例质量评审。默认以中文 Markdown 交付人工可读、可执行的用例，按需导出 Excel 或接口工具集合。
 
 仓库由 `SKILL.md` 工作流、参考规范和辅助 Python 脚本组成。业务和游戏用例的理解与设计由 AI 助手完成；脚本主要负责解析、校验和导出，不是完整的测试执行平台。
@@ -11,7 +13,7 @@
 | [prd-analysis](prd-analysis/SKILL.md) | `prd-analysis` | 写用例前进行结构化需求分析 | PRD、用户故事、需求描述 | BR 规则、等价类、边界值、风险及待澄清项 |
 | [case-design](case-design/SKILL.md) | `case-design` | 非游戏业务的功能、业务流程及性能用例设计 | 需求文档、业务规则（BR）清单、性能指标 | 结构化用例表、增量变更、自检结果；按需 Excel |
 | [api-testcase-generator](api-testcase-generator/SKILL.md) | `api-testcase-generator` | 接口层用例生成与格式转换 | OpenAPI/Swagger、Postman、Markdown API 文档等 | 默认 Markdown 手工接口用例；按需 Excel、Apifox/Postman JSON 等 |
-| [testcase-generator](testcase-generator/SKILL.md) | `game-testcase-generator` | 游戏需求的用例生成、校验与完善 | 游戏需求、玩法规则、可选 BR 清单 | 按模块拆分的 Markdown、大纲、校验结果；按需 Excel |
+| [testcase-generator](testcase-generator/SKILL.md) | `game-testcase-generator` | 游戏需求的用例生成、校验与完善 | 游戏需求、玩法规则、可选 BR 清单 | 单表十列 Markdown；按需 Excel |
 | [case-review](case-review/SKILL.md) | `case-review` | 审查已有用例集的覆盖和质量 | 已有用例、可选需求及 BR 清单 | 评审报告、逐条问题与修改建议、执行结论 |
 
 > 游戏技能统一以声明名 `game-testcase-generator` 调用；`testcase-generator/` 仅为存放目录，技能间引用已统一。
@@ -48,11 +50,11 @@
 
 适用于休闲、卡牌、SLG、RPG、FPS、模拟经营等游戏项目，重点关注玩法规则、状态交叉、边界异常及可观察的玩家反馈。需求未定义的预期必须标记“待确认”。
 
-- 分为轻量（≤20 条）、标准（≤50 条）和完整档；标准、完整档先写大纲，再逐模块生成。
-- 提供完整 13 列、轻量十列及带 BR 的轻量结构；实际结果留空，结果默认“未执行”。
+- 从统一入口依次分析、生成、评审和复验，按风险取舍，默认单表十列，实际结果留空，测试结果为未执行。
+- 用户模板优先，保留历史编号与执行记录。
 - 配套脚本支持需求转 Markdown、用例结构与字段校验、BR 引用和覆盖检查、Excel 导出。
 - Excel 可保留模板既有 Sheet，并将生成的用例 Sheet 追加到末尾。
-- 使用 P0/P1/P2，每模块至少一条 P0，整体 P0 默认占比至少 30%。
+- 使用 P0/P1/P2，按游戏风险分级，不要求每模块有 P0，也不设比例门槛；明确标为核心/P0 的 BR 仍须有 P0 用例。
 
 ### case-review：对已有用例做质量评审
 
@@ -62,7 +64,7 @@
 - 按量化规则输出“可直接执行”“修改后执行”或“需重新设计”。
 - 适合在用例生成后、正式执行前使用；它评审用例设计，不执行被测系统。
 
-**组合使用注意：** `case-design` 和 `case-review` 的 P0 上限为 20%，游戏技能的 P0 默认下限为 30%。评审游戏用例时，应明确按游戏规范调整优先级检查标准，否则会产生规则冲突。
+**游戏专项流程** 见 [团队快速开始](TEAM.md)。矩阵、追溯和复核留在内部。
 
 ## 推荐工作流
 
@@ -70,7 +72,7 @@
 | --- | --- |
 | 普通业务需求 | 需求 → prd-analysis → case-design → case-review → 修改后交付 |
 | 接口文档 | 接口文档 → api-testcase-generator → 人工核对数据和断言 → 按需导入工具 |
-| 游戏需求 | 游戏需求 → prd-analysis → game-testcase-generator → 分模块生成 → validate.py 校验 → 按需导出 |
+| 游戏需求 | game-testcase-generator 主持 → 同版 prd-analysis → 单表成稿与脚本检查 → case-review → 修订复验 → 按需导出 |
 | 已有用例检查 | 用例 + 可选需求 / BR 清单 → case-review → 补充和修订 |
 
 `BR` 指业务规则（Business Rule）。`prd-analysis` 已包含在本仓库中，用于为生成和评审建立统一追溯依据；已有 BR 清单可直接作为输入，用户也可明确要求跳过分析。
@@ -157,7 +159,7 @@ python -B testcase-generator/scripts/save_testcases.py ./cases --output-dir ./ou
 
 ## 飞书交付
 
-三个用例生成技能和评审技能均约定：用户明确要求保存到飞书时，默认创建一个汇总电子表格，使用子 Sheet 区分大纲、模块或评审内容，写入后回读核验行列数、用例数及关键字段。
+游戏用例默认汇总为单页，生成器内部评审不另建表。其他场景按对应技能及用户指定目标交付，写后回读。
 
 飞书能力由运行环境提供：`lark-sheets` 负责表格读写、导入和回读核验，`lark-drive` 负责云空间文件管理。两者不随本仓库分发；当前维护环境已集成这两个技能及 `lark-cli`（检查版本为 1.0.98），无需重复安装。其他环境需提供相应技能，或配置具备等价能力的 CLI / API 集成，并遵守原技能要求的核验及删除确认规则。实际在线操作仍需有效登录和目标资源权限；本次文档维护未执行飞书写入。明确要求 Markdown、本地 Excel 或接口 JSON 时，仍按指定格式交付。
 

@@ -19,7 +19,7 @@ HEADER_ALIASES = {"编号": "用例编号", "功能模块": "所属模块", "测
 VALID_PRIORITIES = frozenset({"P0", "P1", "P2"})
 VALID_CASE_TYPES = frozenset({"正向", "异常", "边界", "等价类", "组合", "状态恢复", "联动"})
 VALID_RESULT_STATUS = frozenset({"未执行", "通过", "失败", "阻塞", "跳过"})
-CASE_ID_PATTERN = re.compile(r"^[A-Za-z0-9一-龥]+-\d{3}$")
+CASE_ID_PATTERN = re.compile(r"^[A-Za-z0-9一-龥]+-\d{3,}$")
 BR_PATTERN = re.compile(r"^BR-\d{3}$")
 
 @dataclass(frozen=True)
